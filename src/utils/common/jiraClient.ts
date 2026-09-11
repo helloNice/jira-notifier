@@ -750,7 +750,7 @@ class JiraHelper {
           return;
         }
 
-        if (issueKey) notificationMap.set(notifId, issueKey);
+        if (issueKey) void saveNotificationIssueKey(notifId, issueKey);
         console.log(`${LOG_PREFIX} notifications:create:success`, {
           issueKey,
           notifId,
@@ -819,6 +819,76 @@ export async function validateJiraJql(jql: string): Promise<void> {
 
 /** 通知 ID → issueKey 映射，用于点击通知后跳转到具体任务 */
 const notificationMap = new Map<string, string>();
+const NOTIFICATION_STORAGE_KEY = "jira-notification-map";
+
+function isNotificationStorageMap(value: unknown): value is Record<string, string> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((item) => typeof item === "string")
+  );
+}
+
+async function getStoredNotificationMap() {
+  const data = await browser.storage.local.get(NOTIFICATION_STORAGE_KEY);
+  const storedValue = data[NOTIFICATION_STORAGE_KEY];
+  return isNotificationStorageMap(storedValue) ? storedValue : {};
+}
+
+async function saveNotificationIssueKey(notificationId: string, issueKey: string) {
+  notificationMap.set(notificationId, issueKey);
+
+  try {
+    const storedMap = await getStoredNotificationMap();
+    await browser.storage.local.set({
+      [NOTIFICATION_STORAGE_KEY]: {
+        ...storedMap,
+        [notificationId]: issueKey,
+      },
+    });
+  } catch (error) {
+    console.error("[jira-notifier] save notification mapping failed:", error);
+  }
+}
+
+export async function clearNotificationIssueKey(notificationId: string) {
+  notificationMap.delete(notificationId);
+
+  try {
+    const storedMap = await getStoredNotificationMap();
+    if (!(notificationId in storedMap)) return;
+
+    delete storedMap[notificationId];
+    await browser.storage.local.set({
+      [NOTIFICATION_STORAGE_KEY]: storedMap,
+    });
+  } catch (error) {
+    console.error("[jira-notifier] clear notification mapping failed:", error);
+  }
+}
+
+async function consumeNotificationIssueKey(notificationId: string) {
+  const memoryIssueKey = notificationMap.get(notificationId);
+  notificationMap.delete(notificationId);
+
+  try {
+    const storedMap = await getStoredNotificationMap();
+    const storedIssueKey = storedMap[notificationId];
+
+    if (notificationId in storedMap) {
+      delete storedMap[notificationId];
+      await browser.storage.local.set({
+        [NOTIFICATION_STORAGE_KEY]: storedMap,
+      });
+    }
+
+    return memoryIssueKey ?? storedIssueKey;
+  } catch (error) {
+    console.error("[jira-notifier] consume notification mapping failed:", error);
+    return memoryIssueKey;
+  }
+}
 
 function openIssueOrServer(issueKey?: string) {
   const serverURL = getServerURL();
@@ -836,9 +906,8 @@ function openIssueOrServer(issueKey?: string) {
  * 根据 notificationId 查找对应的 issueKey，跳转到具体任务详情页。
  * 如果找不到映射关系，则回退到 Jira 首页。
  */
-export function handleNotificationClick(notificationId: string) {
-  const issueKey = notificationMap.get(notificationId);
-  notificationMap.delete(notificationId);
+export async function handleNotificationClick(notificationId: string) {
+  const issueKey = await consumeNotificationIssueKey(notificationId);
   openIssueOrServer(issueKey);
 }
 

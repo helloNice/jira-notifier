@@ -4,6 +4,7 @@ import {
   useSettingStore,
 } from "@/src/store/settingStore";
 import {
+  clearNotificationIssueKey,
   handleNotificationClick,
   jiraHelper,
 } from "@/src/utils/common/jiraClient";
@@ -58,7 +59,6 @@ async function taskRun() {
 
     if (!jiraHelper.checkLogin()) {
       console.log(`${LOG_PREFIX} taskRun:skip-not-login`);
-      await jiraHelper.gotoLogin();
       return;
     }
 
@@ -161,9 +161,14 @@ function initBackground() {
     void openJiraSetupPageOnInstall(details);
   });
 
-  browser.notifications.onClicked.addListener(handleNotificationClick);
+  browser.notifications.onClicked.addListener((notifId) => {
+    void handleNotificationClick(notifId);
+  });
   browser.notifications.onButtonClicked.addListener((notifId) => {
-    handleNotificationClick(notifId);
+    void handleNotificationClick(notifId);
+  });
+  browser.notifications.onClosed.addListener((notifId) => {
+    void clearNotificationIssueKey(notifId);
   });
 }
 
