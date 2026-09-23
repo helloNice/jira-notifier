@@ -48,6 +48,16 @@ intervalHelper: 180 seconds is recommended. Shorter intervals add server load, l
 sectionNotifySettings: Notification settings
 notifyTypeHelper: Choose how to notify you when new tasks are assigned
 gotoJiraHelper: When enabled, notification and task clicks switch directly to Jira
+sectionDisplaySettings: Display settings
+displayMode: Display mode
+displayModePopup: Popup
+displayModeSidePanel: Side panel
+displayModePopupHelper: The panel pops up next to the toolbar icon and closes automatically after use
+displayModeSidePanelHelper: Stays docked on the right side of the browser, side by side with web pages
+displayModeUnsupported: The side panel is not supported by this browser (Chrome 116 or later is required)
+displayModePopupHint: Switched to popup mode. Click the extension icon to open the panel
+displayModeSidePanelHint: Switched to side panel mode. Click the extension icon to keep it docked on the right
+displayModeSidePanelOpened: Switched to side panel mode. The side panel is now open
 sectionAdvanced: Advanced options
 dueReminder: Due reminder
 dueReminderHelper: Remind you when Jira tasks are close to their due date

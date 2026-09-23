@@ -50,6 +50,16 @@ intervalHelper: 建议 180 秒（3 分钟）。过快增加服务器压力，过
 sectionNotifySettings: 通知设置
 notifyTypeHelper: 有新任务指派时，通过选择的方式通知你
 gotoJiraHelper: 开启后，点击通知或任务时自动切换到 Jira 页面
+sectionDisplaySettings: 显示设置
+displayMode: 显示方式
+displayModePopup: 弹窗模式
+displayModeSidePanel: 侧边栏模式
+displayModePopupHelper: 点击扩展图标时弹出小面板，用完自动关闭
+displayModeSidePanelHelper: 常驻浏览器右侧，与网页并排显示，随时查看任务
+displayModeUnsupported: 当前浏览器不支持侧边栏模式（需要 Chrome 116 及以上）
+displayModePopupHint: 已切换为弹窗模式：点击扩展图标即可弹出面板
+displayModeSidePanelHint: 已切换为侧边栏模式：点击扩展图标即可在右侧常驻显示
+displayModeSidePanelOpened: 已切换为侧边栏模式，右侧面板已打开
 sectionAdvanced: 高级选项
 dueReminder: 到期提醒
 dueReminderHelper: 开启后按 Jira 截止日期提醒即将到期的任务

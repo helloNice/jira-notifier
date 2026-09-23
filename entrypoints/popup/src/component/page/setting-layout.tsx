@@ -3,12 +3,19 @@ import { useJiraStore } from "@/src/store/jiraStore";
 import {
   DEFAULT_DUE_REMINDER_OFFSETS_MINUTES,
   DEFAULT_JIRA_JQL,
+  DisplayMode,
   ISettingData,
   NEXT_CHECK_AT_STORAGE_KEY,
   NotificationType,
+  normalizeDisplayMode,
   persistSettingPatch,
   useSettingStore,
 } from "@/src/store/settingStore";
+import {
+  applyDisplayMode,
+  isSidePanelSupported,
+  openSidePanelBestEffort,
+} from "@/src/utils/common/displayMode";
 import {
   getHostPermissionOrigin,
   normalizeJiraServerURL,
@@ -31,6 +38,7 @@ import {
   EyeInvisibleOutlined,
   GithubOutlined,
   LinkOutlined,
+  PicRightOutlined,
   SettingOutlined,
   UndoOutlined,
 } from "@ant-design/icons";
@@ -105,6 +113,7 @@ function SettingLayout() {
     ...settingData,
     interval: normalizeInterval(settingData.interval),
     jiraJql: settingData.jiraJql || DEFAULT_JIRA_JQL,
+    displayMode: normalizeDisplayMode(settingData.displayMode),
     dueReminderEnabled: settingData.dueReminderEnabled ?? false,
     dueReminderOffsets: normalizedDueReminderOffsets,
     notifyType:
@@ -124,17 +133,28 @@ function SettingLayout() {
   const { message } = App.useApp();
   const [searchParams] = useSearchParams();
   const shouldShowJiraSetupHint = searchParams.get("setup") === "jira";
+  const sidePanelSupported = isSidePanelSupported();
 
   const [form] = Form.useForm<ISettingData>();
   const [isSavingJiraHost, setIsSavingJiraHost] = useState(false);
   const [jqlCheckError, setJqlCheckError] = useState<string | null>(null);
   const [isCheckingJql, setIsCheckingJql] = useState(false);
+  const [currentWindowId, setCurrentWindowId] = useState<number | undefined>();
   const [sliderInterval, setSliderInterval] = useState(
     normalizedSettingData.interval,
   );
   const hasClickedTestNotify = Boolean(
     normalizedSettingData.hasClickedTestNotify,
   );
+
+  useEffect(() => {
+    browser.windows
+      .getCurrent()
+      .then((currentWindow) => setCurrentWindowId(currentWindow.id))
+      .catch((error) => {
+        console.warn("[jira-notifier] 读取当前窗口失败", error);
+      });
+  }, []);
 
   useEffect(() => {
     form.setFieldsValue(normalizedSettingData);
@@ -194,6 +214,41 @@ function SettingLayout() {
     form.setFieldValue("interval", nextInterval);
     setSliderInterval(nextInterval);
     updateSettings({ interval: nextInterval });
+  };
+
+  const handleDisplayModeChange = async (mode: DisplayMode) => {
+    if (mode === normalizedSettingData.displayMode) return;
+
+    if (mode === DisplayMode.SidePanel && !sidePanelSupported) {
+      message.warning(i18n.t("displayModeUnsupported"));
+      return;
+    }
+
+    // sidePanel.open 必须在用户手势内调用，先发请求再落库
+    const openPanelPromise =
+      mode === DisplayMode.SidePanel
+        ? openSidePanelBestEffort(currentWindowId)
+        : Promise.resolve(false);
+
+    try {
+      await applySettings({ displayMode: mode });
+      // Service Worker 可能处于休眠状态，页面侧立即应用一次，保证切换即时生效
+      await applyDisplayMode(mode);
+    } catch (error) {
+      message.error(getErrorMessage(error));
+      return;
+    }
+
+    if (mode === DisplayMode.SidePanel) {
+      const opened = await openPanelPromise;
+      message.success(
+        i18n.t(
+          opened ? "displayModeSidePanelOpened" : "displayModeSidePanelHint",
+        ),
+      );
+    } else {
+      message.success(i18n.t("displayModePopupHint"));
+    }
   };
 
   const saveJiraServerURL = async () => {
@@ -414,6 +469,72 @@ function SettingLayout() {
                       </Form.Item>
                     </div>
                   </>
+                ),
+              },
+            ]}
+          />
+        </div>
+
+        {/* ── 显示方式 ── */}
+        <div className={cssStyle.section}>
+          <Collapse
+            bordered={false}
+            className={cssStyle.advancedCollapse}
+            defaultActiveKey={["display"]}
+            items={[
+              {
+                key: "display",
+                label: (
+                  <div
+                    className={`${cssStyle.sectionTitle} ${cssStyle.sectionTitleWithMeta}`}
+                  >
+                    <span className={cssStyle.sectionTitleText}>
+                      <PicRightOutlined />
+                      <span>{i18n.t("sectionDisplaySettings")}</span>
+                    </span>
+                    <span className={cssStyle.sectionMetaBadge}>
+                      {normalizedSettingData.displayMode === DisplayMode.SidePanel
+                        ? i18n.t("displayModeSidePanel")
+                        : i18n.t("displayModePopup")}
+                    </span>
+                  </div>
+                ),
+                children: (
+                  <div className={cssStyle.notifyPanel}>
+                    <div className={cssStyle.settingPanelHeader}>
+                      <span>{i18n.t("displayMode")}</span>
+                    </div>
+                    <Radio.Group
+                      className={cssStyle.notifyRadioGroup}
+                      value={normalizedSettingData.displayMode}
+                      onChange={(event) =>
+                        void handleDisplayModeChange(
+                          event.target.value as DisplayMode,
+                        )
+                      }
+                    >
+                      <Radio.Button value={DisplayMode.Popup}>
+                        {i18n.t("displayModePopup")}
+                      </Radio.Button>
+                      <Radio.Button
+                        value={DisplayMode.SidePanel}
+                        disabled={!sidePanelSupported}
+                      >
+                        {i18n.t("displayModeSidePanel")}
+                      </Radio.Button>
+                    </Radio.Group>
+                    <p className={cssStyle.helper}>
+                      {normalizedSettingData.displayMode ===
+                        DisplayMode.SidePanel && sidePanelSupported
+                        ? i18n.t("displayModeSidePanelHelper")
+                        : i18n.t("displayModePopupHelper")}
+                    </p>
+                    {!sidePanelSupported && (
+                      <p className={cssStyle.helper}>
+                        {i18n.t("displayModeUnsupported")}
+                      </p>
+                    )}
+                  </div>
                 ),
               },
             ]}

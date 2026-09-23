@@ -26,6 +26,20 @@
   }
 }
 
+.sidePanelApp {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  // 双保险：即使父级高度链断掉，也要撑满侧边栏可视高度
+  min-height: 100dvh;
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+}
+
 .body {
   @include common.scrollbar-common;
 

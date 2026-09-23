@@ -23,7 +23,11 @@ import { jiraHelper } from "@/src/utils/common/jiraClient";
 import LoginLayout from "./page/login-layout";
 import NewBugLayout from "./page/newbug-layout";
 
-function MainLayout() {
+function MainLayout({
+  variant = "popup",
+}: {
+  variant?: "popup" | "sidepanel";
+}) {
   useAsyncEffect(async () => {
     // 手动刷新一次数据
     await jiraHelper.refreshUserInfo();
@@ -34,18 +38,22 @@ function MainLayout() {
 
   return (
     <HashRouter>
-      <AppShell />
+      <AppShell variant={variant} />
     </HashRouter>
   );
 }
 
-function AppShell() {
+function AppShell({ variant }: { variant: "popup" | "sidepanel" }) {
   const location = useLocation();
   const isJiraSetup = location.pathname === "/setting" &&
     new URLSearchParams(location.search).get("setup") === "jira";
 
   return (
-    <div className={`${cssStyles.app} ${isJiraSetup ? cssStyles.setupApp : ""}`}>
+    <div
+      className={`${cssStyles.app} ${
+        variant === "sidepanel" ? cssStyles.sidePanelApp : ""
+      } ${isJiraSetup ? cssStyles.setupApp : ""}`}
+    >
       {!isJiraSetup && <Header />}
       <div className={cssStyles.body}>
         <Routes>

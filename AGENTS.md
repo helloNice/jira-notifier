@@ -15,6 +15,7 @@
 - The first-run setup page is a dedicated minimal page. It only asks for the Jira server address and then requests host permission.
 - The full settings page remains available from the popup settings icon.
 - The extension reuses the user's Chrome Jira session. It does not store Jira passwords.
+- Display mode is user configurable: `popup` (default, the toolbar icon opens the popup) or `sidepanel` (the UI stays docked on the right side beside web pages). The background script applies it through `action.setPopup` plus `sidePanel.setPanelBehavior`, and the settings page applies it immediately as well because the MV3 service worker may be asleep.
 - Background polling checks unresolved issues assigned to the current Jira user and sends system notifications for newly detected tasks.
 
 ## Internationalization

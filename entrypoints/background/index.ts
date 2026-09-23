@@ -1,8 +1,14 @@
 import { useJiraStore } from "@/src/store/jiraStore";
 import {
   NEXT_CHECK_AT_STORAGE_KEY,
+  normalizeDisplayMode,
   useSettingStore,
 } from "@/src/store/settingStore";
+import {
+  applyDisplayMode,
+  isSidePanelSupported,
+  openSidePanelBestEffort,
+} from "@/src/utils/common/displayMode";
 import {
   clearNotificationIssueKey,
   handleNotificationClick,
@@ -95,6 +101,15 @@ async function setJob() {
     console.error("[jira-notifier] hydrate store failed:", error);
   }
 
+  try {
+    // 浏览器重启 / Service Worker 冷启动后按持久化设置恢复图标点击行为
+    await applyDisplayMode(
+      normalizeDisplayMode(useSettingStore.getState().displayMode),
+    );
+  } catch (error) {
+    console.error("[jira-notifier] apply display mode failed:", error);
+  }
+
   const saveNextCheckAt = (interval: number) => {
     browser.storage.local.set({
       [NEXT_CHECK_AT_STORAGE_KEY]: Date.now() + interval * 1000,
@@ -150,6 +165,11 @@ async function setJob() {
   });
 
   useSettingStore.subscribe(resetJobFromSettings);
+  useSettingStore.subscribe((state, prevState) => {
+    if (state.displayMode === prevState.displayMode) return;
+
+    void applyDisplayMode(normalizeDisplayMode(state.displayMode));
+  });
 }
 
 function initBackground() {
@@ -159,6 +179,14 @@ function initBackground() {
 
   browser.runtime.onInstalled.addListener((details) => {
     void openJiraSetupPageOnInstall(details);
+  });
+
+  // 兜底：只有 action 没有配置弹窗（即侧边栏模式）时点击图标才会走到这里，
+  // 用这次用户手势打开侧边栏，覆盖 openPanelOnActionClick 尚未生效的场景。
+  browser.action.onClicked.addListener((tab) => {
+    if (!isSidePanelSupported()) return;
+
+    void openSidePanelBestEffort(tab?.windowId);
   });
 
   browser.notifications.onClicked.addListener((notifId) => {

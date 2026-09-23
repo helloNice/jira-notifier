@@ -46,6 +46,16 @@ export type GeneratedI18nStructure = {
   "sectionNotifySettings": { substitutions: 0, plural: false };
   "notifyTypeHelper": { substitutions: 0, plural: false };
   "gotoJiraHelper": { substitutions: 0, plural: false };
+  "sectionDisplaySettings": { substitutions: 0, plural: false };
+  "displayMode": { substitutions: 0, plural: false };
+  "displayModePopup": { substitutions: 0, plural: false };
+  "displayModeSidePanel": { substitutions: 0, plural: false };
+  "displayModePopupHelper": { substitutions: 0, plural: false };
+  "displayModeSidePanelHelper": { substitutions: 0, plural: false };
+  "displayModeUnsupported": { substitutions: 0, plural: false };
+  "displayModePopupHint": { substitutions: 0, plural: false };
+  "displayModeSidePanelHint": { substitutions: 0, plural: false };
+  "displayModeSidePanelOpened": { substitutions: 0, plural: false };
   "sectionAdvanced": { substitutions: 0, plural: false };
   "dueReminder": { substitutions: 0, plural: false };
   "dueReminderHelper": { substitutions: 0, plural: false };

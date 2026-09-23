@@ -14,16 +14,28 @@ export enum NotificationType {
   System = 2,
 }
 
+export enum DisplayMode {
+  Popup = "popup",
+  SidePanel = "sidepanel",
+}
+
 export interface ISettingData {
   isOpen: boolean;
   isAutoFocused: boolean;
   hasClickedTestNotify: boolean;
   notifyType: NotificationType;
+  displayMode: DisplayMode;
   serverURL: string;
   interval: number;
   jiraJql: string;
   dueReminderEnabled: boolean;
   dueReminderOffsets: number[];
+}
+
+export function normalizeDisplayMode(value: unknown): DisplayMode {
+  return value === DisplayMode.SidePanel
+    ? DisplayMode.SidePanel
+    : DisplayMode.Popup;
 }
 
 export const useSettingStore = create<ISettingData>()(
@@ -33,6 +45,7 @@ export const useSettingStore = create<ISettingData>()(
       isAutoFocused: true,
       hasClickedTestNotify: false,
       notifyType: NotificationType.System,
+      displayMode: DisplayMode.Popup,
       serverURL: "",
       interval: 180,
       jiraJql: DEFAULT_JIRA_JQL,

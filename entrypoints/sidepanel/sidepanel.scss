@@ -1,0 +1,20 @@
+// 侧边栏页面专用：面板高度由浏览器窗口决定，宽度可由用户拖拽。
+// 这些规则不放进共享的 styles.scss，避免影响 popup 的尺寸计算。
+html,
+body,
+#root {
+  height: 100%;
+}
+
+// antd 的 <App> 会在 #root 与 .app 之间插入一层 div.ant-app，
+// 它默认没有高度，会让 .app 的 height:100% 退化成内容高度（底部露出白底）。
+#root > .ant-app {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  min-width: 200px;
+  // 兜底背景，避免任何情况下面板底部露出浏览器默认白底
+  background: var(--jn-surface-app);
+}
